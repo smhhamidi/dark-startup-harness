@@ -58,3 +58,4 @@ Delegating to a subagent does **not** waive this checklist.
 Gate: `assertFailureLearningTurn` + `assertFailureAcceptanceRealign` + `assertIndependentReviewClose` in `src/lib/failure-learning.ts`. `assertFailureLearningTurn` requires `lockDiagnosis` and `resumedAbandonedWork`.
 
 Craft: `failure-stuck-loop-learning.md`
+Source: owner ruling 2026-10-04, review 2026-10-05 — quoted in craft/failure-stuck-loop-learning.md.

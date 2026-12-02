@@ -16,3 +16,4 @@ alwaysApply: false
 Gate: `assertWatchdogTick` / `computeAutonomyScore` / `nextIntervalSeconds` in `src/lib/agent-watchdog.ts`.
 
 Craft: `agent-watchdog.md`
+Source: owner ruling 2026-10-05 (D-030), live 2026-10-09 (D-040) — quoted in craft/agent-watchdog.md.

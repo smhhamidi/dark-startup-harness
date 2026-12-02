@@ -15,3 +15,4 @@ alwaysApply: false
 - Gate: `assertHighStakesReview` in `src/lib/high-stakes-review.ts`.
 
 Craft: `second-order-thinking.md` (high-stakes class B)
+Source: owner ruling 2026-08-16 (Class B locked) — quoted in craft/second-order-thinking.md.

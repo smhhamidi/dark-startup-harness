@@ -22,3 +22,4 @@ Does **not** apply to trivial learnings typos or hardening an already-encoded cl
 Reference gate implementation: `src/lib/skill-learning.ts` (`assertSkillLearningComplete`, `assertPostLearningOwnerTaskRedo`).
 
 Craft: `agent-skill-learning.md`
+Source: agent default — no owner ruling recorded in the shipped craft.

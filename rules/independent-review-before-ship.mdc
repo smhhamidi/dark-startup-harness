@@ -12,3 +12,4 @@ alwaysApply: false
 - A FAIL verdict is a failure-learning trigger the same turn; the ship waits for the fix or an explicit principal decision to proceed anyway.
 - Unattended scheduled pushes keep their standing release gate (fully green automatic tests, one change at a time) and get their review from the daily watchdog after the fact.
 - Craft: `independent-review-before-ship.md`
+Source: owner ruling 2026-10-10 — quoted in craft/independent-review-before-ship.md.

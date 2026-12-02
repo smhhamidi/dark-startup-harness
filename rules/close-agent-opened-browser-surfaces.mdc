@@ -17,3 +17,4 @@ Close every agent-opened browser surface when its job slice ends; never close ow
 Gate: `assertAgentBrowserCleanup` in `src/lib/agent-browser-cleanup.ts`.
 
 Craft: `close-agent-opened-browser-surfaces.md`
+Source: agent default — no owner ruling recorded in the shipped craft.

@@ -49,3 +49,4 @@ Classify the verify job first (smoke ≤ 3 min / targeted ≤ 8 min / sweep ≤ 
 
 Reference gate implementation: `src/lib/evidence-discipline.ts` (`assertCausalClaim`, `assertReferencedFinding`, `assertClassFix`, `assertNoUnstampedLiveNumbers`, `assertOverrunAudit`, `assertFastestRouteChosen`, `assertHumanFacingOutputWasSeen`, `assertAnswerNamesItsCriterion`, `assertSecondIndependentSource`, `assertFieldProvenance`, `assertServingArtifactNotMerge`, `assertTriageBeforeDeepDive`).
 Craft: `evidence-discipline.md`
+Source: owner ruling 2026-10-18 on a peer contribution — quoted in craft/evidence-discipline.md.
