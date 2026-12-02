@@ -4,7 +4,9 @@
  *
  * Internal consistency (always run):
  *   - orphan rule: a rule file whose "Craft:" lines cite no craft doc that exists
- *   - broken citation: a "Craft:" line naming a `*.md` doc that does not exist
+ *   - broken citation: a "Craft:" line citing a craft doc that does not
+ *     exist — with or without the `.md` suffix (`second-order-thinking`
+ *     and `second-order-thinking.md` are the same citation)
  *   - unmapped craft: a craft doc cited by no rule and not named in the entry file
  *   - unresolved dependency: a skill's "Pairs with X" that neither ships in
  *     skills/ nor is listed in PROVENANCE.md's "Referenced, not shipped" table
@@ -28,10 +30,10 @@
  * update arriving, or a local copy drifting. A project that adopted the
  * pack under its own names (AGENT-SETUP step 6) records the pairing in a
  * map file (default sync-map.txt next to the entry file), one line per
- * file: `pack-basename -> local-basename`. Craft copies may carry a
- * provenance header stamped ahead of the pack's bytes — the craft
- * comparison tolerates a prepended header and fails on any real content
- * change. A deliberately diverged, not-adopted, or out-of-scope file
+ * file: `pack-basename -> local-basename`. A craft copy may carry ONE
+ * stamped provenance header: a single HTML comment block of at most 8
+ * lines ahead of the pack's bytes, which must survive verbatim as the
+ * tail — any other prepended text is drift, not a header. A deliberately diverged, not-adopted, or out-of-scope file
  * (e.g. a project-native rule in a shared directory) is recorded one
  * basename per line in an overrides file (default sync-overrides.txt next
  * to the entry file); listed files are reported as deliberate overrides
@@ -40,7 +42,11 @@
  * copies were last synced to.
  *
  * The check fails closed: a missing directory or entry file is reported as
- * a failure naming the flag that fixes it, never a silent pass.
+ * a failure naming the flag that fixes it, never a silent pass. With
+ * --pack, --entry is required for the same reason: without it the routing
+ * lanes would read the pack's own README and pass vacuously, and the
+ * skills/ and PROVENANCE.md lanes anchor at the pack root, never the
+ * caller's cwd (independent review, 2026-12-02).
  * --self-test plants one defect of every class in a throwaway fixture tree
  * and requires every check to fire — prove the gate fires before trusting
  * it (the same planted-marker pattern as check-scrub.mjs).
@@ -206,28 +212,34 @@ function runChecks(cfg) {
         `orphan rule: ${rf} cites no craft doc that exists (found: ${cites.length ? cites.join(", ") : "none on Craft lines"})`,
       );
     }
-    for (const line of text.split(/\r?\n/)) {
-      if (!/craft\s*:/i.test(line)) continue;
-      for (const t of line.matchAll(/`([^`]+\.md)`/gi)) {
-        const n = t[1].replace(/\.md$/i, "").toLowerCase();
-        if (!craftNames.has(n)) {
-          problems.push(`broken citation: ${rf} names "${t[1]}" on a Craft line but no such craft doc exists`);
-        }
+    for (const n of cites) {
+      if (!craftNames.has(n)) {
+        problems.push(`broken citation: ${rf} names "${n}" on a Craft line but no such craft doc exists`);
       }
     }
   }
 
-  // --- unmapped craft ---
+  // --- entry file (required with --pack: the default would be the pack's
+  // own README and the lanes below would validate the pack, not the
+  // project — a vacuous pass; independent review, 2026-12-02) ---
+  const entryPath = cfg.entry ?? (cfg.pack ? null : path.resolve("README.md"));
   const entryText =
-    cfg.entry && existsSync(cfg.entry) ? readFileSync(cfg.entry, "utf8").toLowerCase() : null;
-  if (!entryText) {
-    problems.push(`configuration: entry file "${cfg.entry}" not found — pass --entry <file>`);
+    entryPath && existsSync(entryPath) ? readFileSync(entryPath, "utf8").toLowerCase() : null;
+  if (cfg.pack && !cfg.entry) {
+    problems.push(
+      "configuration: --entry <project entry file> is required with --pack — without it the check reads the pack's own README and passes vacuously",
+    );
+  } else if (!entryText) {
+    problems.push(`configuration: entry file "${entryPath}" not found — pass --entry <file>`);
   }
+
+  // --- unmapped craft ---
   for (const cf of craftFiles ?? []) {
+    if (!entryText) break; // the configuration problem above already names the fix
     const base = path.basename(cf);
     if (overrides.has(base)) continue;
     const name = path.basename(cf, path.extname(cf));
-    if (!cited.has(name) && !entryText?.includes(name)) {
+    if (!cited.has(name) && !entryText.includes(name)) {
       problems.push(`unmapped craft: ${cf} is cited by no rule and not named in the entry file — map it or drop it`);
     }
   }
@@ -235,7 +247,7 @@ function runChecks(cfg) {
   // --- routing line ---
   if (entryText && !entryText.includes("routing table")) {
     problems.push(
-      `routing line: ${cfg.entry} never mentions a "routing table" — the adopting project needs one (task type → craft doc)`,
+      `routing line: ${entryPath} never mentions a "routing table" — the adopting project needs one (task type → craft doc)`,
     );
   }
   const setupPath = path.join(ROOT, "AGENT-SETUP.md");
@@ -306,10 +318,17 @@ function runChecks(cfg) {
         const eol = (s) => s.replace(/\r\n/g, "\n");
         let same = eol(readFileSync(f, "utf8")) === eol(readFileSync(local, "utf8"));
         if (!same && lane === "craft") {
-          // a provenance header stamped ahead of the pack's bytes is an
-          // adoption mark, not a content change — the pack's bytes must
-          // survive intact as the tail
-          same = eol(readFileSync(local, "utf8")).endsWith(eol(readFileSync(f, "utf8")));
+          // ONE stamped provenance header is an adoption mark, not drift: a
+          // single HTML comment block of at most 8 lines, after which the
+          // pack's bytes must survive verbatim. Anything else prepended is
+          // drift (an unbounded "header" let a 40-line project override
+          // pass as tolerated — independent review, 2026-12-02).
+          const localText = eol(readFileSync(local, "utf8"));
+          const header = localText.match(/^<!--[\s\S]*?-->\n/);
+          same =
+            !!header &&
+            (header[0].match(/\n/g) ?? []).length <= 8 &&
+            localText.slice(header[0].length) === eol(readFileSync(f, "utf8"));
           if (same) notes.push(`craft provenance header tolerated: ${base}`);
         }
         if (!same) {
@@ -439,7 +458,7 @@ function selfTest() {
   w(path.join("rules", "orphan.mdc"), "# orphan rule\n\nBody with no craft citation at all.\n");
   w(
     path.join("rules", "broken.mdc"),
-    "# broken citation\n\nCraft: `good-craft.md`, `missing-craft.md`\n",
+    "# broken citation\n\nCraft: `plain-craft.md`, `missing-craft.md`, `missing-other`\n",
   );
   // renamed adoption: the pack's renamed-pack.mdc lives here as local-name.mdc
   // (paired in sync-map.txt) and its content has drifted — the map lane must
@@ -449,7 +468,13 @@ function selfTest() {
     path.join("rules", "local-name.mdc"),
     "# local rule — drifted\n\nCraft: `good-craft.md`\n",
   );
-  w(path.join("craft", "good-craft.md"), "Provenance: adopted from the pack.\n# good craft\n\nSee [the guide](no-such-guide.md). Code example: `[link](url)`.\n\n```\n[fenced](also-missing.md)\n```\n");
+  w(path.join("craft", "good-craft.md"), "<!-- Provenance: adopted from the pack. -->\n# good craft\n\nSee [the guide](no-such-guide.md). Code example: `[link](url)`.\n\n```\n[fenced](also-missing.md)\n```\n");
+  // an oversized prepended "header" is drift, never a provenance stamp
+  w(
+    path.join("craft", "plain-craft.md"),
+    "PROJECT OVERRIDE — supersedes everything below.\n".repeat(12) + "# plain craft\n",
+  );
+  w(path.join("packclone", "craft", "plain-craft.md"), "# plain craft\n");
   w(path.join("craft", "unmapped-craft.md"), "# unmapped craft\n");
   w(
     path.join("skills", "dummy", "SKILL.md"),
@@ -481,6 +506,7 @@ function selfTest() {
   // manifest fixture: the craft entry carries its true hash, the rule entry a
   // wrong one — the fingerprint mismatch must fire and nothing else may
   const goodCraftHash = sha256(path.join(tmp, "packclone", "craft", "good-craft.md"));
+  const plainCraftHash = sha256(path.join(tmp, "packclone", "craft", "plain-craft.md"));
   const renamedHash = sha256(path.join(tmp, "packclone", "rules", "renamed-pack.mdc"));
   const crlfHash = sha256(path.join(tmp, "packclone", "rules", "crlf-same.mdc"));
   w(
@@ -494,6 +520,7 @@ function selfTest() {
           "rules/renamed-pack.mdc": renamedHash,
           "rules/crlf-same.mdc": crlfHash,
           "craft/good-craft.md": goodCraftHash,
+          "craft/plain-craft.md": plainCraftHash,
         },
       },
       null,
@@ -512,7 +539,8 @@ function selfTest() {
   });
   const expected = [
     ["orphan rule", /orphan rule: .*orphan\.mdc/],
-    ["broken citation", /broken citation: .*broken\.mdc/],
+    ["broken citation", /broken citation: .*broken\.mdc names "missing-craft"/],
+    ["extensionless citation", /broken citation: .*broken\.mdc names "missing-other"/],
     ["unmapped craft", /unmapped craft: .*unmapped-craft\.md/],
     ["unresolved dependency", /unresolved dependency: .*ghost-skill/],
     ["routing line", /routing line: .*entry\.md/],
@@ -520,18 +548,31 @@ function selfTest() {
     ["sync-map drift", /drift: renamed-pack\.mdc → local-name\.mdc differs/],
     ["manifest fingerprint", /manifest: rules\/good\.mdc does not match its recorded fingerprint/],
     ["dead link", /dead link: craft\/good-craft\.md links "no-such-guide\.md"/],
+    ["oversized header is drift", /drift: plain-craft\.md differs/],
   ];
+  // a missing --entry in adopter mode must fail closed — never validate the
+  // pack's own README as if it were the project's entry file
+  const { problems: noEntryProblems } = runChecks({
+    rules: path.join(tmp, "rules"),
+    craft: path.join(tmp, "craft"),
+    entry: null,
+    skills: path.join(tmp, "skills"),
+    provenance: null,
+    pack: path.join(tmp, "packclone"),
+  });
+  const entryGuardFired = noEntryProblems.some((p) => /--entry .* is required with --pack/.test(p));
   const missed = expected.filter(([, re]) => !problems.some((p) => re.test(p)));
   const noise = problems.filter((p) => !expected.some(([, re]) => re.test(p)));
   rmSync(tmp, { recursive: true, force: true });
-  if (missed.length || noise.length) {
+  if (missed.length || noise.length || !entryGuardFired) {
     console.error("sync check self-test FAILED: the planted defects did not fire exactly as expected");
     for (const [name] of missed) console.error(`  did NOT fire: ${name}`);
     for (const p of noise) console.error(`  unexpected extra problem: ${p}`);
+    if (!entryGuardFired) console.error("  did NOT fire: missing --entry in adopter mode fails closed");
     process.exit(1);
   }
   console.log(
-    "sync check self-test: PASS — all 9 planted defects fired (orphan rule, broken citation, unmapped craft, unresolved dependency, routing line, drift, sync-map drift, manifest fingerprint, dead link); a CRLF-rewritten identical copy passes as same, not drift",
+    "sync check self-test: PASS — all 12 planted defects fired (orphan rule, broken citation and its extensionless form, unmapped craft, unresolved dependency, routing line, drift, sync-map drift, manifest fingerprint, dead link, an oversized prose header counted as drift, and a missing --entry in adopter mode failing closed); a CRLF-rewritten identical copy passes as same, not drift, and a small HTML-comment provenance header is tolerated",
   );
 }
 
@@ -559,13 +600,17 @@ if (opt.selfTest) {
   selfTest();
   process.exit(0);
 }
+const packRoot = opt.pack ? path.resolve(opt.pack) : null;
 const { problems, notes, manifestVerified } = runChecks({
   rules: path.resolve(opt.rules ?? "rules"),
   craft: path.resolve(opt.craft ?? "craft"),
-  entry: path.resolve(opt.entry ?? "README.md"),
-  skills: path.resolve("skills"),
-  provenance: path.resolve("PROVENANCE.md"),
-  pack: opt.pack ? path.resolve(opt.pack) : null,
+  entry: opt.entry ? path.resolve(opt.entry) : null,
+  // the skills and PROVENANCE lanes inspect the pack, so anchor them at the
+  // pack root — resolving them from the caller's cwd silently checked (or
+  // skipped) whatever happened to be there
+  skills: path.resolve(packRoot ?? ".", "skills"),
+  provenance: path.resolve(packRoot ?? ".", "PROVENANCE.md"),
+  pack: packRoot,
   manifest: opt.manifest ?? null,
   overrides: opt.overrides ? path.resolve(opt.overrides) : null,
   map: opt.map ? path.resolve(opt.map) : null,
