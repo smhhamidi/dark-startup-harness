@@ -55,8 +55,9 @@ and do what it says." It performs the whole first-session setup pass in one go.
    `--pack <clone>` it also fails on drift versus the pack clone — an
    update arriving. Projects that adopted the pack under their own file
    names pair them in `sync-map.txt` (next to the entry file, one line per
-   file: `pack-file -> local-file`), and a provenance header stamped ahead
-   of a craft copy's bytes is tolerated. Run `--self-test` once and confirm
+   file: `pack-file -> local-file`), and a small stamped provenance header —
+   one HTML comment block of a few lines ahead of the pack's bytes — is
+   tolerated; any other prepended text is drift. Run `--self-test` once and confirm
    it fires before trusting it.
 4. Test-drive the install once: `node scripts/adoption-test.mjs` from the
    pack root rehearses the whole adoption in a throwaway project — it proves

@@ -194,7 +194,7 @@ try {
   step(
     "provenance header: a stamped craft copy passes, not drift",
     r.code === 0 && r.out.includes(`craft provenance header tolerated: ${headedBase}`),
-    r.code === 0 ? "" : r.out.trim().split("\n")[0],
+    r.code === 0 ? "" : failLine(r.out),
   );
 
   if (!existsSync(path.join(PACK_ROOT, "MANIFEST.json"))) {
@@ -204,9 +204,10 @@ try {
   const passed = results.filter(Boolean).length;
   if (results.some((ok) => !ok)) {
     console.error(`adoption test: ${passed}/${results.length} steps behaved — see the FAIL lines above`);
-    process.exit(1);
+    process.exitCode = 1; // never process.exit inside the try — the finally owns the temp dir
+  } else {
+    console.log(`adoption test: PASS — ${passed}/${results.length} steps behaved (install, drift detection, override, fail-closed, entry required with --pack, pack integrity, gate-fires proof, renamed adoption, provenance header)`);
   }
-  console.log(`adoption test: PASS — ${passed}/${results.length} steps behaved (install, drift detection, override, fail-closed, pack integrity, gate-fires proof, renamed adoption, provenance header)`);
 } finally {
   rmSync(tmp, { recursive: true, force: true });
 }

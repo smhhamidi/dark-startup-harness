@@ -16,7 +16,12 @@ Source: distilled 2026-11-03 from the origin deployment's own machinery (a git p
     # harness:start — pull the pack clone + sync check, one-line verdict
     cd "<pack-clone-dir>" || exit 0
     git pull --ff-only || { echo "harness: pull failed (offline?) — check skipped, not forgotten"; exit 0; }
-    node scripts/check-sync.mjs --rules "<project rules dir>" --craft "<project craft dir>" --pack . 2>&1 | tail -5
+    node scripts/check-sync.mjs --rules "<project rules dir>" --craft "<project craft dir>" \
+      --entry "<project entry instruction file>" --pack . 2>&1 | tail -5
+
+`--entry` is required whenever `--pack` is given — without it the check
+reads the pack's own README and passes vacuously (the pre-commit example
+below carries the same warning).
 
 Best-effort always: an offline box prints one line and exits 0 — the starter must never block a session. The `2>&1` matters: the check's failure lines print to stderr, and the failure path is the path this gate exists for.
 

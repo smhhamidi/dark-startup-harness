@@ -77,7 +77,9 @@ needed again — the setup is a bootstrap, not a habit.
    instruction file: "Session start: pull the harness-pack clone
    (`git pull`) and re-run the sync check (`node scripts/check-sync.mjs`
    from the clone, with `--rules`/`--craft` pointing at the project's
-   installed copies and `--pack` at the clone) — a failure on drift versus
+   installed copies, `--entry` at this entry instruction file (required
+   with `--pack` — without it the check reads the pack's own README and
+   passes vacuously), and `--pack` at the clone) — a failure on drift versus
    the pack clone means an update arrived; fetch it, inspect what changed,
    and report what changed. Task start: match the task against the entry
    file's routing table and open the mapped guide BEFORE the work —
@@ -96,8 +98,9 @@ needed again — the setup is a bootstrap, not a habit.
    passes, a planted drift fails, a recorded override passes, missing
    configuration fails closed, and the received pack matches its manifest.
    Then run the shipped sync check from the pack clone
-   (`node scripts/check-sync.mjs`; pass `--rules`/`--craft`/`--entry` for a
-   non-default layout — run `--self-test` once first and confirm the gate
+   (`node scripts/check-sync.mjs`; `--entry` is required whenever `--pack`
+   is given — pass `--rules`/`--craft` for a non-default layout, and run
+   `--self-test` once first and confirm the gate
    fires on a planted orphan before trusting it) and the self-check. The
    report states: what was installed; what is deliberately absent and
    arrives from the owner in person (live access, secrets, account logins —
