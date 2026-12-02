@@ -21,3 +21,4 @@ Forbidden: discovering mid-task that competence, access, or fixtures were never 
 Reference gate implementation: `src/lib/pre-task-readiness.ts` (`assertPreTaskReadiness`, `assertRoutesTriedBeforeBlocker`, `assertDesktopAppAbsentClaim`).
 
 Craft: `pre-task-readiness.md`
+Source: owner ruling (owner review 2026-10-05) — quoted in craft/pre-task-readiness.md.

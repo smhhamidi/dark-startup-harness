@@ -15,3 +15,4 @@ alwaysApply: false
 
 Gate: `assertModelWeight` in `src/lib/model-weight-routing.ts`.
 Craft: `model-weight-routing.md`
+Source: agent default — no owner ruling recorded in the shipped craft.

@@ -13,3 +13,4 @@ alwaysApply: false
 
 Gate: `assertOutcomeChain` in `src/lib/outcome-chain.ts`.
 Craft: `outcome-chain.md`
+Source: agent default — no owner ruling recorded in the shipped craft.

@@ -16,3 +16,4 @@ If it went up and the owner said no: take it down the same turn and prove the ad
 Gate: `assertPublicPublishAsked` in `src/lib/public-publish.ts`.
 
 Craft: `public-publish-needs-ask.md`
+Source: agent default — no owner ruling recorded in the shipped craft.

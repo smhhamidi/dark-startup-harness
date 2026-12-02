@@ -17,3 +17,4 @@ Applies when the project configures an external craft pack (another team's agent
 - Stamp shape is gated even when no live pack URL is set: retrievable locator, digest or explicit null, non-empty deliberate non-adoption. Gate: `assertCraftPackStampShape`.
 
 Craft: `keep-current-shared-craft.md`
+Source: owner ruling 2026-10-05 (D-030 C) — quoted in craft/keep-current-shared-craft.md.
