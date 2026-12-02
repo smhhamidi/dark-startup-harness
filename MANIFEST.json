@@ -57,7 +57,7 @@
     "rules/rulebook-governance.mdc": "430c4e3065fd9c062f1ac59448db4a3cad4ed2ce24702aea4a2f4b3f95b43d7c",
     "rules/second-order-thinking.mdc": "bbe90b52ed157a95f0fe8b9a9c38024a41a69431253629d27ff3857ec3005aa1",
     "scripts/adoption-test.mjs": "07efa5fccd8e4610a63849842f195329b12ee5d7ad7225b9a6d6e52d335493db",
-    "scripts/check-scrub.mjs": "45c33ca91dc40393aa939cb3a95168f3af2e492f40a643466192fa45071785d0",
+    "scripts/check-scrub.mjs": "bc3f9c5e96800f631ab3b781618d0ebac95d2a128e61ded1741612384b1ec775",
     "scripts/check-sync.mjs": "81025ef9520f38ed5948b6b6118daa6eea63c9add37dd91a6093d2bdb83e4002",
     "skills/decision-framework/SKILL.md": "4eaaefa4e331f4772cbad7d4f4ae307a0f350757b3bc938bbff3bfb27d044c18",
     "skills/jobs-to-be-done/SKILL.md": "12c62fad9a566126a8cbd2018ada5a399c170ea3f4608aedfd0466ea7f0ecdd1",

@@ -49,7 +49,7 @@ const EXEMPT = new Set([
 function walk(dir) {
   const out = [];
   for (const name of readdirSync(dir)) {
-    if (name === ".git" || name === "node_modules" || name === ".gitignore") continue;
+    if (name === ".git" || name === "node_modules") continue; // .gitignore is scanned: it is a shipped file and can carry a leaked path like any other
     const p = path.join(dir, name);
     if (statSync(p).isDirectory()) out.push(...walk(p));
     else out.push(p); // every file, whatever the extension — an extension filter is an evasion hole (review round 1, 2026-10-26: a planted marker in a .json passed)
@@ -71,14 +71,18 @@ function readText(buf) {
     }
     return swapped.toString("utf16le");
   }
-  return buf.includes(0) ? null : buf.toString("utf8");
+  // NUL-containing files are scanned, not skipped: a binary can carry a
+  // leaked path as plain bytes (a stray .pyc did exactly that, 5a17c46), and
+  // stripping NULs also catches BOM-less UTF-16, whose letters sit between
+  // NUL bytes. Skipping on NUL made every binary invisible to the gate.
+  const text = buf.toString("utf8");
+  return buf.includes(0) ? text.replaceAll("\0", "") : text;
 }
 
 let bad = 0;
 for (const file of walk(ROOT)) {
   if (EXEMPT.has(path.relative(ROOT, file))) continue;
   const text = readText(readFileSync(file));
-  if (text === null) continue; // binary — no text to leak
   const lines = text.split(/\r?\n/);
   lines.forEach((l, i) => {
     const hit = l.match(MARKERS);
