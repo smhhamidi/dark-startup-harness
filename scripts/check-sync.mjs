@@ -126,13 +126,16 @@ function listFiles(dir, exts) {
 }
 
 // Names cited on "Craft:" lines — backticked tokens, `.md` stripped.
+// Lowercase-kebab only: camelCase tokens sharing the line (`assertModelWeight`
+// after a "Gate:" mention) are gate ids, never craft citations; the pack's
+// craft doc names are all lowercase kebab.
 function ruleCitations(text) {
   const names = new Set();
   for (const line of text.split(/\r?\n/)) {
     if (!/craft\s*:/i.test(line)) continue;
     for (const m of line.matchAll(/`([^`]+)`/g)) {
       const n = m[1].replace(/\.md$/i, "");
-      if (/^[a-z0-9][a-z0-9-]*$/i.test(n)) names.add(n.toLowerCase());
+      if (/^[a-z0-9][a-z0-9-]*$/.test(n)) names.add(n.toLowerCase());
     }
   }
   return [...names];
