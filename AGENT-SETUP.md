@@ -106,4 +106,5 @@ needed again — the setup is a bootstrap, not a habit.
    arrives from the owner in person (live access, secrets, account logins —
    never from files); **enforcement coverage** — which checks are green
    because a machine ran them, and which guards are instructed only
-   (PROVENANCE.md "Enforcement levels" names them); and one next step.
+   (PROVENANCE.md "Enforcement levels" names them, and its "Referenced, not
+   shipped" table lists every cited-but-absent item); and one next step.

@@ -1,7 +1,7 @@
 # Startup and drift gates (the machine behind the session-start habit)
 
 > Portable craft
-> How the adopting project puts a machine behind two instructed habits: the session-start pull-and-check line, and "never commit drifted pack copies". Ships as recipes and examples — the pack itself ships no hooks (PROVENANCE, "Enforcement levels"); the adopting project installs them and labels the result honestly.
+> How the adopting project puts a machine behind two instructed habits: the session-start pull-and-check line, and "never commit drifted pack copies". Ships as recipes and examples — the pack itself ships no hooks (PROVENANCE, "Referenced, not shipped"); the adopting project installs them and labels the result honestly.
 
 Source: distilled 2026-11-03 from the origin deployment's own machinery (a git pre-commit drift gate, live there since 2026-10) and the first outside adoption's third field report: three failures, all text-only rules — a session-start line skipped until the owner asked, a numeric claim repeated unchecked, a lesson saved to agent memory only (the last under a rule that already read "chat memory alone is invalid" — prose present, machine absent, habit lost).
 

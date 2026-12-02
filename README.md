@@ -23,9 +23,11 @@ live deployment and scrubbed of everything that identifies it.
   second-order-thinking, self-driving-goal-loop, self-improving-harness,
   startup-and-drift-gates, task-continuity-contract.
 - `skills/` — the portable skills (reproduce-and-isolate, decision-framework,
-  jobs-to-be-done, persian-writing, telegram-ops), scrubbed company-local
-  sections, provenance and bibliography intact. Install into the agent's skills
-  directory.
+  jobs-to-be-done, persian-writing, telegram-ops), with company-local
+  sections scrubbed. Each imported skill cites its root playbook and licence;
+  `persian-writing` is third-party MIT work whose licence file travels inside
+  its directory, and its host's private layer was removed by design (see
+  PROVENANCE.md). Install into the agent's skills directory.
 - `scripts/` + `MANIFEST.json` — the machine checks that travel with the pack:
   `check-scrub.mjs` (the publisher's scrub gate, fails closed), `check-sync.mjs`
   (rules ↔ craft ↔ routing consistency, drift versus this clone, and the
