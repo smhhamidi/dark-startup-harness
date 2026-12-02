@@ -16,12 +16,15 @@
  *   3. deliberate override  → recording the drift in sync-overrides.txt turns
  *                              the failure into a reported override
  *   4. missing configuration→ a nonexistent rules dir fails closed
- *   5. pack self-check      → the received pack itself passes (incl. MANIFEST)
- *   6. gate-fires proof     → check-sync --self-test passes 9/9 planted defects
- *   7. renamed adoption     → a pack file adopted under the project's own name
+ *   5. missing --entry      → adopter mode fails closed (never validates the
+ *                              pack's own README as the project)
+ *   6. pack self-check      → the received pack itself passes (incl. MANIFEST)
+ *   7. gate-fires proof     → check-sync --self-test passes 12 planted defects
+ *   8. renamed adoption     → a pack file adopted under the project's own name
  *                              (AGENT-SETUP step 6) pairs through sync-map.txt
- *   8. provenance header    → a craft copy stamped with a header ahead of the
- *                              pack's bytes is tolerated, not drift
+ *   9. provenance header    → a craft copy stamped with a small HTML-comment
+ *                              header ahead of the pack's bytes is tolerated,
+ *                              not drift
  *
  * Exits 0 only when every step behaved; prints one PASS line per step and a
  * summary. Pure Node builtins — no install, nothing left behind (the
@@ -63,6 +66,10 @@ function runCheckSync(args, opts = {}) {
 }
 
 const results = [];
+/** The line that carries the failure — never a stdout note printed ahead of it. */
+function failLine(out) {
+  return out.split("\n").find((l) => /FAILED|FAIL:/.test(l)) ?? out.trim().split("\n")[0];
+}
 function step(name, ok, detail = "") {
   results.push(ok);
   console.log(`${ok ? "PASS" : "FAIL"}  ${name}${detail ? ` — ${detail}` : ""}`);
@@ -86,7 +93,7 @@ try {
     if (!f.endsWith(".mdc")) continue;
     copyFileSync(path.join(PACK_ROOT, "rules", f), path.join(projRules, f));
   }
-  const entry = path.join(tmp, "AGENT.md");
+  const entry = path.join(tmp, "AGENTS.md");
   writeFileSync(
     entry,
     [
@@ -105,7 +112,7 @@ try {
   step(
     "clean install: check-sync adopter mode passes",
     r.code === 0 && /sync check: PASS/.test(r.out),
-    r.code === 0 ? "" : r.out.trim().split("\n")[0],
+    r.code === 0 ? "" : failLine(r.out),
   );
 
   // 2. planted drift — a local edit must FAIL (prove the gate fires)
@@ -124,7 +131,7 @@ try {
   step(
     "deliberate override: the recorded drift passes as an override",
     r.code === 0 && new RegExp(`deliberate override: ${craftNames[0]}\\.md`).test(r.out),
-    r.code === 0 ? "" : r.out.trim().split("\n")[0],
+    r.code === 0 ? "" : failLine(r.out),
   );
 
   // 4. missing configuration fails closed
@@ -134,22 +141,31 @@ try {
     r.code === 1 && /configuration: rules directory/.test(r.out),
   );
 
-  // 5. the received pack itself passes (rules ↔ craft ↔ routing + MANIFEST)
+  // 5. missing --entry in adopter mode fails closed — without it the check
+  //    would read the pack's own README and pass vacuously
+  r = runCheckSync(["--rules", projRules, "--craft", projCraft, "--pack", PACK_ROOT]);
+  step(
+    "missing --entry: adopter mode fails closed instead of validating the pack",
+    r.code === 1 && /--entry .* is required with --pack/.test(r.out),
+    r.code === 1 ? "" : failLine(r.out),
+  );
+
+  // 6. the received pack itself passes (rules ↔ craft ↔ routing + MANIFEST)
   r = runCheckSync([]);
   step(
     "pack self-check: the received pack passes, manifest verified",
     r.code === 0 && /manifest verified/.test(r.out),
-    r.code === 0 ? "" : r.out.trim().split("\n")[0],
+    r.code === 0 ? "" : failLine(r.out),
   );
 
-  // 6. the gate-fires proof passes on this machine
+  // 7. the gate-fires proof passes on this machine
   r = runCheckSync(["--self-test"]);
   step(
-    "self-test: all 9 planted defects fire on this machine",
-    r.code === 0 && /9 planted defects/.test(r.out),
+    "self-test: all 12 planted defects fire on this machine",
+    r.code === 0 && /12 planted defects/.test(r.out),
   );
 
-  // 7. renamed adoption — a pack file adopted under the project's own name
+  // 8. renamed adoption — a pack file adopted under the project's own name
   //    (AGENT-SETUP step 6) maps through a sync map and passes clean; the map
   //    is passed via --map at a non-default path, proving the flag is wired
   const packRules = readdirSync(path.join(PACK_ROOT, "rules")).filter((f) => f.endsWith(".mdc"));
@@ -163,15 +179,16 @@ try {
   step(
     "renamed adoption: a sync map (via --map) pairs a pack file to the project's own name",
     r.code === 0 && r.out.includes(`sync-map: ${packRule} → ${renamedLocal}`),
-    r.code === 0 ? "" : r.out.trim().split("\n")[0],
+    r.code === 0 ? "" : failLine(r.out),
   );
 
-  // 8. provenance header — a craft copy stamped by the adopting project
-  //    (a header ahead of the pack's bytes) is tolerated, not drift
+  // 9. provenance header — a craft copy stamped by the adopting project
+  //    (one small HTML-comment block ahead of the pack's bytes) is
+  //    tolerated, not drift
   const headedBase = `${craftNames[1]}.md`;
   writeFileSync(
     path.join(projCraft, headedBase),
-    `Provenance: adopted from the harness pack.\n${readFileSync(path.join(PACK_ROOT, "craft", headedBase), "utf8")}`,
+    `<!-- Provenance: adopted from the harness pack. -->\n${readFileSync(path.join(PACK_ROOT, "craft", headedBase), "utf8")}`,
   );
   r = runCheckSync([...adopterArgs, "--map", mapFile]);
   step(
