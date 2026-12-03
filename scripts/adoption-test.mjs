@@ -32,6 +32,7 @@
  *                              UTF-16 file, and in .gitignore — nothing is
  *                              skipped
  *  12. scrub fail-closed     → no marker list never passes by default
+ *  13. retirement self-test  → the retirement check fires on planted logs
  *
  * Exits 0 only when every step behaved; prints one PASS line per step and a
  * summary. Pure Node builtins — no install, nothing left behind (the
@@ -61,6 +62,7 @@ import { fileURLToPath } from "node:url";
 const PACK_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const CHECK_SYNC = path.join(PACK_ROOT, "scripts", "check-sync.mjs");
 const CHECK_SCRUB = path.join(PACK_ROOT, "scripts", "check-scrub.mjs");
+const RETIREMENT = path.join(PACK_ROOT, "scripts", "rulebook-retirement.mjs");
 
 /** Run a pack script with args; never throws — returns {code, out}. */
 function runScript(script, args, opts = {}) {
@@ -277,12 +279,20 @@ try {
     rmSync(plantU16, { force: true });
   }
 
+  // 13. the retirement check fires on planted logs
+  r = runScript(RETIREMENT, ["--self-test"]);
+  step(
+    "retirement self-test: the retirement check fires on planted logs",
+    r.code === 0 && /5 planted cases/.test(r.out),
+    r.code === 0 ? "" : failLine(r.out),
+  );
+
   const passed = results.filter(Boolean).length;
   if (results.some((ok) => !ok)) {
     console.error(`adoption test: ${passed}/${results.length} steps behaved — see the FAIL lines above`);
     process.exitCode = 1; // never process.exit inside the try — the finally owns the temp dir
   } else {
-    console.log(`adoption test: PASS — ${passed}/${results.length} steps behaved (install, drift detection, override, fail-closed, entry required with --pack, pack integrity, gate-fires proof, renamed adoption, provenance header, scrub control, scrub plants, scrub fail-closed)`);
+    console.log(`adoption test: PASS — ${passed}/${results.length} steps behaved (install, drift detection, override, fail-closed, entry required with --pack, pack integrity, gate-fires proof, renamed adoption, provenance header, scrub control, scrub plants, scrub fail-closed, retirement self-test)`);
   }
 } finally {
   rmSync(tmp, { recursive: true, force: true });

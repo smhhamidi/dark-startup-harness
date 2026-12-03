@@ -32,7 +32,10 @@ live deployment and scrubbed of everything that identifies it.
 - `scripts/` + `MANIFEST.json` — the machine checks that travel with the pack:
   `check-scrub.mjs` (the publisher's scrub gate, fails closed), `check-sync.mjs`
   (rules ↔ craft ↔ routing consistency, drift versus this clone, and the
-  manifest), `adoption-test.mjs` (a dress rehearsal of the install), and
+  manifest), `adoption-test.mjs` (a dress rehearsal of the install),
+  `rulebook-retirement.mjs` (the monthly retirement pass — rules and craft
+  docs with no logged read in the window surface as candidates for the
+  principals; it never removes anything itself), and
   `MANIFEST.json` — the packing slip: every shipped file with its fingerprint,
   so a received pack can be proven complete and untampered, file by file.
 
