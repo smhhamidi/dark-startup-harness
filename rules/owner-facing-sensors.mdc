@@ -21,4 +21,4 @@ alwaysApply: false
 
 Reference gate implementation: `src/lib/owner-facing-report.ts` (`assertOwnerFacingCountUsesUniqueWorkbook`, `assertOwnerFacingCountPartition`, `assertOwnerFacingNamedFiguresLive`).
 Craft: `evidence-discipline.md` (owner-facing surfaces)
-Source: owner rulings, merged 2026-10-10 — quoted in craft/evidence-discipline.md.
+Source: owner rulings, merged 2026-10-10 — craft/evidence-discipline.md records the merge, not the ruling text.
