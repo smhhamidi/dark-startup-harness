@@ -17,11 +17,12 @@ live deployment and scrubbed of everything that identifies it.
   agent-watchdog, bilingual-fa-en-layout, censored-network-access,
   close-agent-opened-browser-surfaces, evidence-discipline,
   failure-stuck-loop-learning, independent-review-before-ship,
-  keep-current-shared-craft, model-weight-routing, one-floor-in-every-tool,
+  keep-current-shared-craft, one-floor-in-every-tool,
   outcome-chain, parallel-sessions-announce, pre-task-readiness,
   proactive-onboarding-arc, public-publish-needs-ask, rulebook-governance,
   second-order-thinking, self-driving-goal-loop, self-improving-harness,
-  startup-and-drift-gates, task-continuity-contract.
+  startup-and-drift-gates, task-continuity-contract,
+  task-weight-routing.
 - `skills/` — the portable skills (reproduce-and-isolate, decision-framework,
   jobs-to-be-done, persian-writing, telegram-ops), with company-local
   sections scrubbed. Each imported skill cites its root playbook and licence;

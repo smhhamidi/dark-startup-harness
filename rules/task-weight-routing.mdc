@@ -1,0 +1,19 @@
+---
+description: Assign model strength to task weight — light models must not do judgment, review, or audit
+alwaysApply: false
+---
+
+<!-- Part of the dark-startup-harness pack, built from a private source tree by its pack build; do not edit here — the source repo is the truth, rebuild to update. -->
+
+# Task-weight routing
+
+- Mechanical work (search, format, boilerplate) → light model — when an independent probe covers its actual failure modes.
+- Bounded implementation with a named test that asserts the real failure modes → medium model.
+- Judgment, architecture, ambiguous root-cause, money/security paths (mechanical-looking ones too), and every review/audit → strongest model available this turn.
+- Two axes, either one up-tiers: detectability (does a probe cover the real failure modes?) and blast radius (what does a wrong answer cost?). When in doubt: higher tier.
+- A light-model pass is not a review. Confident-wrong on judgment costs more than the tokens saved.
+- A tier miss that reaches the owner is a routing-table defect: log it and reclassify the task type upward, same turn.
+
+Gate: `assertModelWeight` in `src/lib/model-weight-routing.ts`.
+Craft: `task-weight-routing.md`
+Source: agent default — no owner ruling recorded in the shipped craft; renamed from "model-weight-routing" by owner ruling 2026-12-03.

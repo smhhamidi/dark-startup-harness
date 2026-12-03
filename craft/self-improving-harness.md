@@ -76,7 +76,7 @@ On failure (including self-admission or process challenge): run [`failure-stuck-
 
 **Before starting a substantive task:** search past lessons for this problem first (notes, never rules, never loaded by default); then one opening inventory of skills, tools, access, information, **and test data**; obtain gaps; seek current primary docs / best practices for external tools-APIs-plugins in scope (`bestPracticeSought`); then run to completion (no scattered mid-task asks). Gate: `assertPreTaskReadiness`. Craft: [`pre-task-readiness.md`](pre-task-readiness.md).
 
-Assign models by **task weight** (mechanical → light, bounded implementation → medium, judgment/review → strongest). Gate: `assertModelWeight`. Craft: [`model-weight-routing.md`](model-weight-routing.md).
+Assign models by **task weight** (mechanical → light, bounded implementation → medium, judgment/review → strongest). Gate: `assertModelWeight`. Craft: [`task-weight-routing.md`](task-weight-routing.md).
 
 Product/strategy claims name Customer / Product / Business outcomes **and** value create + capture, with measured or parametric-break-even links. Gate: `assertOutcomeChain`. Craft: [`outcome-chain.md`](outcome-chain.md).
 
