@@ -42,7 +42,7 @@ listed here so a reader can tell "deliberately absent" from "broken install":
 | The shared rulebook itself (the project's rule↔craft map and entry-file block) | 13 lines across 7 files — one-floor-in-every-tool, harness-self-improving-loops, agent-watchdog, evidence-discipline, self-improving-harness, one-floor craft, jobs-to-be-done | not shipped — it is the adopting project's own state | No gap: AGENT-SETUP steps 2–3 create it |
 | Review-and-ship machinery: `scripts/review-card.mjs`, `scripts/agent-discipline-hook.mjs`, `scripts/lib/discipline-gates.mjs`, `scripts/merge-gate.mjs` (`eval:discipline-gates`, `eval:merge-gate`) | independent-review-before-ship | reference only — the source deployment's enforcement | Instructed: the review-trace rule still binds; review by hand or write your own card |
 | Watchdog machinery: `scripts/session-scan.ts`, `scripts/watchdog-drop.mjs`, `scripts/watchdog-server.mjs`, `scripts/discipline-tick.mjs`, `.github/workflows/watchdog.yml`, the `data/output/*` feeds | agent-watchdog | reference only — host machinery | Instructed: run the daily check by hand; the rule's bounds still apply |
-| Non-eval npm scripts: `ci:state`, `check:report`, `discipline:tick`, `goal:feedback`, `watchdog:tick`, `scan:sessions`, `self-verify` — with their `tests/evals/*` pins and workflows | self-improving-harness, evidence-discipline, agent-watchdog, second-order-thinking, high-stakes-smarter-review | reference only — source-repo commands | Instructed: the habit stands; the command is yours to write |
+| Non-eval npm scripts: `ci:state`, `check:report`, `discipline:tick`, `discipline:report`, `goal:feedback`, `watchdog:tick`, `watchdog:bootstrap`, `scan:sessions`, `self-verify` — with their `tests/evals/*` pins and workflows | self-improving-harness, evidence-discipline, agent-watchdog, second-order-thinking, high-stakes-smarter-review | reference only — source-repo commands | Instructed: the habit stands; the command is yours to write |
 | `npm run rulebook:retirement` | rulebook-governance | the portable equivalent ships here: `scripts/rulebook-retirement.mjs` | Partial: the candidate list ships (any JSONL usage log, `--self-test` proves it fires); the monthly refresh workflow and the 35-day freshness gate stay with the source deployment |
 | `scripts/scrub-markers.txt` | check-scrub.mjs (header and failure text), check-sync.mjs (manifest lane) | never ships — it is the list of names that must never be published | Intended: the gate fails closed without it; write your own list and prove it fires on a planted marker |
 | SessionStart / pre-commit hook configs | startup-and-drift-gates | recipes only — the pack ships no installed hooks | Degrades: the session-start habit is text until you install one |
@@ -70,7 +70,10 @@ marker), `scripts/check-sync.mjs` (`--self-test` proves it fires on twelve
 planted defect classes, including a dead relative link, an extensionless
 craft citation, an oversized "provenance header" that is really drift, a
 missing `--entry` in adopter mode, a sync-map pairing drift and a manifest
-fingerprint mismatch), and
+fingerprint mismatch),
+`scripts/rulebook-retirement.mjs` (`--self-test` proves it fires on five
+planted cases: a fresh read, a stale read, a never-read doc, a missing log,
+a malformed line), and
 `scripts/adoption-test.mjs` — a fixture install of the whole pack into a
 throwaway project, the pack's own **fixture-tested** proof that all four
 shipped checks behave on the receiving side, not just on the publisher's —

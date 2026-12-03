@@ -88,6 +88,6 @@ Before the owner reads a reply: the last check in the shared rulebook's reportin
 
 ## Installing the harness in a new project
 
-1. Copy `harness/rules/*.mdc` into the project's rule folder and route each rule from the project's agent entry file (task type → doc to read first).
+1. Copy the pack's `rules/*.mdc` into the project's rule folder and route each rule from the project's agent entry file (task type → doc to read first).
 2. Add the project's own domain rules **on top**; never weaken a harness gate in a project rule.
 3. Add a rule↔craft map and a gate that fails when a rule is unmapped or its copy drifts from the source.
