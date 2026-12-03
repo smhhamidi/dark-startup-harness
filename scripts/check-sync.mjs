@@ -46,7 +46,10 @@
  * --pack, --entry is required for the same reason: without it the routing
  * lanes would read the pack's own README and pass vacuously, and the
  * skills/ and PROVENANCE.md lanes anchor at the pack root, never the
- * caller's cwd (independent review, 2026-12-02).
+ * caller's cwd (independent review, 2026-12-02). --rules and --craft are
+ * required with --pack too: omitted, they would default to the clone's own
+ * copies and the drift lane would compare the pack against itself — the
+ * same vacuous pass (independent review, 2026-12-03).
  * --self-test plants one defect of every class in a throwaway fixture tree
  * and requires every check to fire — prove the gate fires before trusting
  * it (the same planted-marker pattern as check-scrub.mjs).
@@ -54,9 +57,10 @@
  * Usage, from the pack root (checks the pack itself):
  *   node scripts/check-sync.mjs
  * Usage, adopter side (run from the pack clone, checking an installed
- * project; --craft defaults to the clone's own craft when omitted):
+ * project; --rules/--craft/--entry are required with --pack — omitted, the
+ * drift lane would compare the clone against itself and pass vacuously):
  *   node scripts/check-sync.mjs --rules <project rules dir> \
- *     --entry <project entry file> [--craft <project craft dir>] \
+ *     --craft <project craft dir> --entry <project entry file> \
  *     [--pack <this clone>] [--overrides <file>]
  * Prove the gate fires:
  *   node scripts/check-sync.mjs --self-test
@@ -194,13 +198,28 @@ function runChecks(cfg) {
   }
 
   // --- rules ↔ craft ---
-  const ruleFiles = listFiles(cfg.rules, [".mdc", ".md"]);
-  const craftFiles = listFiles(cfg.craft, [".md"]);
-  if (!ruleFiles) {
-    problems.push(`configuration: rules directory "${cfg.rules}" not found — pass --rules <dir>`);
+  // With --pack, --rules and --craft are required for the same reason
+  // --entry is: omitted, they would default to the clone's own copies and
+  // the drift lane below would compare the pack against itself — a vacuous
+  // pass (independent review, 2026-12-03). Without --pack the defaults stay
+  // (run from the project or pack root).
+  const rulesDir = cfg.rules ?? (cfg.pack ? null : path.resolve("rules"));
+  const craftDir = cfg.craft ?? (cfg.pack ? null : path.resolve("craft"));
+  const ruleFiles = rulesDir ? listFiles(rulesDir, [".mdc", ".md"]) : null;
+  const craftFiles = craftDir ? listFiles(craftDir, [".md"]) : null;
+  if (!rulesDir) {
+    problems.push(
+      "configuration: --rules <project rules dir> is required with --pack — without it the drift lane compares the pack clone against itself and passes vacuously",
+    );
+  } else if (!ruleFiles) {
+    problems.push(`configuration: rules directory "${rulesDir}" not found — pass --rules <dir>`);
   }
-  if (!craftFiles) {
-    problems.push(`configuration: craft directory "${cfg.craft}" not found — pass --craft <dir>`);
+  if (!craftDir) {
+    problems.push(
+      "configuration: --craft <project craft dir> is required with --pack — without it the drift lane compares the pack clone against itself and passes vacuously",
+    );
+  } else if (!craftFiles) {
+    problems.push(`configuration: craft directory "${craftDir}" not found — pass --craft <dir>`);
   }
   const craftNames = new Set((craftFiles ?? []).map((f) => path.basename(f, path.extname(f))));
   const cited = new Set();
@@ -286,11 +305,12 @@ function runChecks(cfg) {
   // --- upstream drift ---
   if (cfg.pack) {
     const lanes = [
-      [path.join(cfg.pack, "rules"), cfg.rules, "rules"],
-      [path.join(cfg.pack, "craft"), cfg.craft, "craft"],
+      [path.join(cfg.pack, "rules"), rulesDir, "rules"],
+      [path.join(cfg.pack, "craft"), craftDir, "craft"],
     ];
     const seenPackBases = new Set();
     for (const [packDir, localDir, lane] of lanes) {
+      if (!localDir) continue; // the configuration problem above already names the fix
       const files = listFiles(packDir, [".mdc", ".md"]);
       if (!files) {
         notes.push(`drift check: ${packDir} not found — nothing to compare`);
@@ -564,18 +584,32 @@ function selfTest() {
     pack: path.join(tmp, "packclone"),
   });
   const entryGuardFired = noEntryProblems.some((p) => /--entry .* is required with --pack/.test(p));
+  // a missing --rules/--craft in adopter mode must fail closed too —
+  // omitted, the drift lane would compare the pack clone against itself
+  const { problems: noDirsProblems } = runChecks({
+    rules: null,
+    craft: null,
+    entry: path.join(tmp, "entry.md"),
+    skills: path.join(tmp, "skills"),
+    provenance: null,
+    pack: path.join(tmp, "packclone"),
+  });
+  const dirsGuardFired =
+    noDirsProblems.some((p) => /--rules .* is required with --pack/.test(p)) &&
+    noDirsProblems.some((p) => /--craft .* is required with --pack/.test(p));
   const missed = expected.filter(([, re]) => !problems.some((p) => re.test(p)));
   const noise = problems.filter((p) => !expected.some(([, re]) => re.test(p)));
   rmSync(tmp, { recursive: true, force: true });
-  if (missed.length || noise.length || !entryGuardFired) {
+  if (missed.length || noise.length || !entryGuardFired || !dirsGuardFired) {
     console.error("sync check self-test FAILED: the planted defects did not fire exactly as expected");
     for (const [name] of missed) console.error(`  did NOT fire: ${name}`);
     for (const p of noise) console.error(`  unexpected extra problem: ${p}`);
     if (!entryGuardFired) console.error("  did NOT fire: missing --entry in adopter mode fails closed");
+    if (!dirsGuardFired) console.error("  did NOT fire: missing --rules/--craft in adopter mode fails closed");
     process.exit(1);
   }
   console.log(
-    "sync check self-test: PASS — all 12 planted defects fired (orphan rule, broken citation and its extensionless form, unmapped craft, unresolved dependency, routing line, drift, sync-map drift, manifest fingerprint, dead link, an oversized prose header counted as drift, and a missing --entry in adopter mode failing closed); a CRLF-rewritten identical copy passes as same, not drift, and a small HTML-comment provenance header is tolerated",
+    "sync check self-test: PASS — all 13 planted defects fired (orphan rule, broken citation and its extensionless form, unmapped craft, unresolved dependency, routing line, drift, sync-map drift, manifest fingerprint, dead link, an oversized prose header counted as drift, and missing --entry / --rules / --craft in adopter mode failing closed); a CRLF-rewritten identical copy passes as same, not drift, and a small HTML-comment provenance header is tolerated",
   );
 }
 
@@ -585,9 +619,10 @@ if (opt.help) {
     [
       "Usage:",
       "  node scripts/check-sync.mjs                                   # pack self-check",
-      "  node scripts/check-sync.mjs --rules <dir> --entry <file> \\",
-      "       [--craft <dir>] [--pack <clone>] [--overrides <file>] \\",
-      "       [--map <file>]                                    # adopter check",
+      "  node scripts/check-sync.mjs --rules <dir> --craft <dir> --entry <file> \\",
+      "       --pack <clone> [--overrides <file>] [--map <file>]   # adopter check",
+      "       (--rules/--craft/--entry are required with --pack — omitted, the drift",
+      "        lane would compare the clone against itself and pass vacuously)",
       "  node scripts/check-sync.mjs --self-test                        # prove the gate fires",
       "Checks: orphan rule, broken citation, unmapped craft, unresolved skill",
       "dependency, routing line, dead relative link; clone drift when --pack is given (renamed",
@@ -605,8 +640,8 @@ if (opt.selfTest) {
 }
 const packRoot = opt.pack ? path.resolve(opt.pack) : null;
 const { problems, notes, manifestVerified } = runChecks({
-  rules: path.resolve(opt.rules ?? "rules"),
-  craft: path.resolve(opt.craft ?? "craft"),
+  rules: opt.rules ? path.resolve(opt.rules) : null,
+  craft: opt.craft ? path.resolve(opt.craft) : null,
   entry: opt.entry ? path.resolve(opt.entry) : null,
   // the skills and PROVENANCE lanes inspect the pack, so anchor them at the
   // pack root — resolving them from the caller's cwd silently checked (or

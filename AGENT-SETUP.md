@@ -77,10 +77,11 @@ needed again — the setup is a bootstrap, not a habit.
    instruction file: "Session start: pull the harness-pack clone
    (`git pull`) and re-run the sync check (`node scripts/check-sync.mjs`
    from the clone, with `--rules`/`--craft` pointing at the project's
-   installed copies, `--entry` at this entry instruction file (required
-   with `--pack` — without it the check reads the pack's own README and
-   passes vacuously), and `--pack` at the clone) — a failure on drift versus
-   the pack clone means an update arrived; fetch it, inspect what changed,
+   installed copies and `--entry` at this entry instruction file — all
+   three are required with `--pack`, since an omitted flag reads the
+   pack's own files and passes vacuously — and `--pack` at the clone) — a
+   failure on drift versus the pack clone means an update arrived; fetch
+   it, inspect what changed,
    and report what changed. Task start: match the task against the entry
    file's routing table and open the mapped guide BEFORE the work —
    Telegram and browser work never begin without theirs."
@@ -101,8 +102,9 @@ needed again — the setup is a bootstrap, not a habit.
    binary, BOM-less UTF-16, the ignore-list) and fails closed without a
    marker list.
    Then run the shipped sync check from the pack clone
-   (`node scripts/check-sync.mjs`; `--entry` is required whenever `--pack`
-   is given — pass `--rules`/`--craft` for a non-default layout, and run
+   (`node scripts/check-sync.mjs`; `--rules`, `--craft` and `--entry` are
+   required whenever `--pack` is given — omitted, the drift lane compares
+   the clone against itself and passes vacuously — and run
    `--self-test` once first and confirm the gate
    fires on a planted orphan before trusting it) and the self-check. The
    report states: what was installed; what is deliberately absent and

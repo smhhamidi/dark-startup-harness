@@ -18,28 +18,31 @@
  *   4. missing configuration→ a nonexistent rules dir fails closed
  *   5. missing --entry      → adopter mode fails closed (never validates the
  *                              pack's own README as the project)
- *   6. pack self-check      → the received pack itself passes (incl. MANIFEST)
- *   7. gate-fires proof     → check-sync --self-test passes 12 planted defects
- *   8. renamed adoption     → a pack file adopted under the project's own name
+ *   6. missing --rules/--craft
+ *                           → adopter mode fails closed (never compares the
+ *                              pack clone against itself)
+ *   7. pack self-check      → the received pack itself passes (incl. MANIFEST)
+ *   8. gate-fires proof     → check-sync --self-test passes 13 planted defects
+ *   9. renamed adoption     → a pack file adopted under the project's own name
  *                              (AGENT-SETUP step 6) pairs through sync-map.txt
- *   9. provenance header    → a craft copy stamped with a small HTML-comment
+ *  10. provenance header    → a craft copy stamped with a small HTML-comment
  *                              header ahead of the pack's bytes is tolerated,
  *                              not drift
- *  10. scrub control         → the scrub gate passes the clean pack when a
+ *  11. scrub control         → the scrub gate passes the clean pack when a
  *                              marker list is present
- *  11. scrub plants          → a planted marker FAILS the gate in a text file,
- *                              in a NUL-containing binary, in a BOM-less
- *                              UTF-16 file, and in .gitignore — nothing is
- *                              skipped
- *  12. scrub fail-closed     → no marker list never passes by default
- *  13. retirement self-test  → the retirement check fires on planted logs
+ *  12. scrub plants          → a planted marker FAILS the gate in a text file,
+ *                              in a NUL-containing binary, and in a BOM-less
+ *                              UTF-16 file — nothing is skipped
+ *  13. scrub ignore-list     → a marker in .gitignore FAILS the gate too
+ *  14. scrub fail-closed     → no marker list never passes by default
+ *  15. retirement self-test  → the retirement check fires on planted logs
  *
  * Exits 0 only when every step behaved; prints one PASS line per step and a
  * summary. Pure Node builtins — no install, nothing left behind (the
  * throwaway project is a temp dir, removed on exit; the scrub plants live
  * inside the pack root for one run each and are removed in the same
  * finally, and a pre-existing marker list or .gitignore is restored
- * byte-for-byte).
+ * byte-for-byte — or removed when it was absent before).
  *
  * Usage, from the pack root (after receiving or cloning the pack):
  *   node scripts/adoption-test.mjs
@@ -165,7 +168,17 @@ try {
     r.code === 1 ? "" : failLine(r.out),
   );
 
-  // 6. the received pack itself passes (rules ↔ craft ↔ routing + MANIFEST)
+  // 6. missing --rules/--craft in adopter mode fails closed too — omitted,
+  //    they would default to the clone's own copies and the drift lane would
+  //    compare the pack against itself (same class as --entry)
+  r = runCheckSync(["--entry", entry, "--pack", PACK_ROOT]);
+  step(
+    "missing --rules/--craft: adopter mode fails closed instead of comparing the pack to itself",
+    r.code === 1 && /--rules .* is required with --pack/.test(r.out) && /--craft .* is required with --pack/.test(r.out),
+    r.code === 1 ? "" : failLine(r.out),
+  );
+
+  // 7. the received pack itself passes (rules ↔ craft ↔ routing + MANIFEST)
   r = runCheckSync([]);
   step(
     "pack self-check: the received pack passes, manifest verified",
@@ -173,14 +186,14 @@ try {
     r.code === 0 ? "" : failLine(r.out),
   );
 
-  // 7. the gate-fires proof passes on this machine
+  // 8. the gate-fires proof passes on this machine
   r = runCheckSync(["--self-test"]);
   step(
-    "self-test: all 12 planted defects fire on this machine",
-    r.code === 0 && /12 planted defects/.test(r.out),
+    "self-test: all 13 planted defects fire on this machine",
+    r.code === 0 && /13 planted defects/.test(r.out),
   );
 
-  // 8. renamed adoption — a pack file adopted under the project's own name
+  // 9. renamed adoption — a pack file adopted under the project's own name
   //    (AGENT-SETUP step 6) maps through a sync map and passes clean; the map
   //    is passed via --map at a non-default path, proving the flag is wired
   const packRules = readdirSync(path.join(PACK_ROOT, "rules")).filter((f) => f.endsWith(".mdc"));
@@ -197,7 +210,7 @@ try {
     r.code === 0 ? "" : failLine(r.out),
   );
 
-  // 9. provenance header — a craft copy stamped by the adopting project
+  // 10. provenance header — a craft copy stamped by the adopting project
   //    (one small HTML-comment block ahead of the pack's bytes) is
   //    tolerated, not drift
   const headedBase = `${craftNames[1]}.md`;
@@ -216,7 +229,7 @@ try {
     step("manifest present: the pack ships a MANIFEST.json", false, "missing — rebuild the pack");
   }
 
-  // 10-12. the scrub gate behaves on the receiving side, not only on the
+  // 11-14. the scrub gate behaves on the receiving side, not only on the
   // publisher's: with a probe marker list it passes the clean pack, fails on
   // a planted marker in a text file / a NUL-containing binary / a BOM-less
   // UTF-16 file / .gitignore, and fails closed with no list at all. Plants
@@ -227,7 +240,7 @@ try {
   const probeMarker = `ADOPTION-PROBE-MARKER-${process.pid}`;
   const priorMarkers = existsSync(markersPath) ? readFileSync(markersPath, "utf8") : null;
   const gitignorePath = path.join(PACK_ROOT, ".gitignore");
-  const priorGitignore = readFileSync(gitignorePath, "utf8");
+  const priorGitignore = existsSync(gitignorePath) ? readFileSync(gitignorePath, "utf8") : null;
   const plantText = path.join(PACK_ROOT, "craft", ".adoption-scrub-plant.txt");
   const plantBin = path.join(PACK_ROOT, "craft", ".adoption-scrub-plant.bin");
   const plantU16 = path.join(PACK_ROOT, "craft", ".adoption-scrub-plant.u16");
@@ -254,14 +267,15 @@ try {
     rmSync(plantBin, { force: true });
     rmSync(plantU16, { force: true });
 
-    writeFileSync(gitignorePath, `${priorGitignore}${probeMarker}\n`);
+    writeFileSync(gitignorePath, `${priorGitignore ?? ""}${probeMarker}\n`);
     s = runCheckScrub();
     step(
       "scrub ignore-list plant: a marker in .gitignore fails the gate",
       s.code === 1 && /scrub gate FAILED: \.gitignore:/.test(s.out),
       s.code === 1 ? "" : failLine(s.out),
     );
-    writeFileSync(gitignorePath, priorGitignore);
+    if (priorGitignore === null) rmSync(gitignorePath, { force: true });
+    else writeFileSync(gitignorePath, priorGitignore);
 
     rmSync(markersPath, { force: true });
     s = runCheckScrub();
@@ -271,7 +285,8 @@ try {
       s.code === 1 ? "" : failLine(s.out),
     );
   } finally {
-    writeFileSync(gitignorePath, priorGitignore);
+    if (priorGitignore === null) rmSync(gitignorePath, { force: true });
+    else writeFileSync(gitignorePath, priorGitignore);
     if (priorMarkers === null) rmSync(markersPath, { force: true });
     else writeFileSync(markersPath, priorMarkers);
     rmSync(plantText, { force: true });
@@ -279,11 +294,11 @@ try {
     rmSync(plantU16, { force: true });
   }
 
-  // 13. the retirement check fires on planted logs
+  // 15. the retirement check fires on planted logs
   r = runScript(RETIREMENT, ["--self-test"]);
   step(
     "retirement self-test: the retirement check fires on planted logs",
-    r.code === 0 && /5 planted cases/.test(r.out),
+    r.code === 0 && /10 planted cases/.test(r.out),
     r.code === 0 ? "" : failLine(r.out),
   );
 
@@ -292,7 +307,7 @@ try {
     console.error(`adoption test: ${passed}/${results.length} steps behaved — see the FAIL lines above`);
     process.exitCode = 1; // never process.exit inside the try — the finally owns the temp dir
   } else {
-    console.log(`adoption test: PASS — ${passed}/${results.length} steps behaved (install, drift detection, override, fail-closed, entry required with --pack, pack integrity, gate-fires proof, renamed adoption, provenance header, scrub control, scrub plants, scrub fail-closed, retirement self-test)`);
+    console.log(`adoption test: PASS — ${passed}/${results.length} steps behaved (install, drift detection, override, fail-closed, entry required with --pack, rules/craft required with --pack, pack integrity, gate-fires proof, renamed adoption, provenance header, scrub control, scrub plants, scrub ignore-list, scrub fail-closed, retirement self-test)`);
   }
 } finally {
   rmSync(tmp, { recursive: true, force: true });
