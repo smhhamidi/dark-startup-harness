@@ -223,20 +223,26 @@ function runChecks(cfg) {
   }
   const craftNames = new Set((craftFiles ?? []).map((f) => path.basename(f, path.extname(f))));
   const cited = new Set();
-  for (const rf of ruleFiles ?? []) {
-    if (overrides.has(path.basename(rf))) continue;
-    const text = readFileSync(rf, "utf8");
-    const cites = ruleCitations(text);
-    const resolved = cites.filter((n) => craftNames.has(n));
-    for (const n of cites) cited.add(n);
-    if (resolved.length === 0) {
-      problems.push(
-        `orphan rule: ${rf} cites no craft doc that exists (found: ${cites.length ? cites.join(", ") : "none on Craft lines"})`,
-      );
-    }
-    for (const n of cites) {
-      if (!craftNames.has(n)) {
-        problems.push(`broken citation: ${rf} names "${n}" on a Craft line but no such craft doc exists`);
+  // When the craft dir is missing the configuration problem above already
+  // names the fix — running the citation lanes against an empty craft set
+  // would bury that one cause line under derivative orphan/broken-citation
+  // noise (ship-review note, 2026-12-03).
+  if (craftFiles) {
+    for (const rf of ruleFiles ?? []) {
+      if (overrides.has(path.basename(rf))) continue;
+      const text = readFileSync(rf, "utf8");
+      const cites = ruleCitations(text);
+      const resolved = cites.filter((n) => craftNames.has(n));
+      for (const n of cites) cited.add(n);
+      if (resolved.length === 0) {
+        problems.push(
+          `orphan rule: ${rf} cites no craft doc that exists (found: ${cites.length ? cites.join(", ") : "none on Craft lines"})`,
+        );
+      }
+      for (const n of cites) {
+        if (!craftNames.has(n)) {
+          problems.push(`broken citation: ${rf} names "${n}" on a Craft line but no such craft doc exists`);
+        }
       }
     }
   }
@@ -258,6 +264,7 @@ function runChecks(cfg) {
   // --- unmapped craft ---
   for (const cf of craftFiles ?? []) {
     if (!entryText) break; // the configuration problem above already names the fix
+    if (!ruleFiles) break; // same — a missing rules dir makes every doc look unmapped
     const base = path.basename(cf);
     if (overrides.has(base)) continue;
     const name = path.basename(cf, path.extname(cf));
@@ -596,7 +603,8 @@ function selfTest() {
   });
   const dirsGuardFired =
     noDirsProblems.some((p) => /--rules .* is required with --pack/.test(p)) &&
-    noDirsProblems.some((p) => /--craft .* is required with --pack/.test(p));
+    noDirsProblems.some((p) => /--craft .* is required with --pack/.test(p)) &&
+    !noDirsProblems.some((p) => /orphan rule|broken citation/.test(p)); // the guard lines name the cause; derivative citation noise would bury them (ship-review note, 2026-12-03)
   const missed = expected.filter(([, re]) => !problems.some((p) => re.test(p)));
   const noise = problems.filter((p) => !expected.some(([, re]) => re.test(p)));
   rmSync(tmp, { recursive: true, force: true });

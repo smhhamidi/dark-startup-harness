@@ -19,6 +19,11 @@
  * Usage:
  *   node scripts/rulebook-retirement.mjs --usage <log.jsonl> [--rules rules] [--craft craft] [--days 30]
  *   node scripts/rulebook-retirement.mjs --self-test   # proves the check fires on planted logs
+ *
+ * Known edges, accepted: an impossible calendar date (2026-02-30) is read as
+ * its rollover date — a day's drift inside a month-long window; a dotted
+ * name with no rule/craft extension (rules/v1.delta) matches nothing — a
+ * false candidate, the conservative direction.
  */
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import os from "node:os";

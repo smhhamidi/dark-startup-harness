@@ -102,8 +102,9 @@ agent this:
 > changed, what was adopted, and anything that needs my decision.
 
 (The plain `node scripts/check-sync.mjs` run proves the received pack itself
-is intact; the `--rules/--craft/--pack` run is the one that compares the pack
-against your project copies — a green pack check is not a green project.)
+is intact; the `--rules/--craft/--entry/--pack` run is the one that compares
+the pack against your project copies — all three flags are required with
+`--pack`, and a green pack check is not a green project.)
 
 Do not send pull requests here with content changes — the content
 originates upstream. See [PROVENANCE.md](PROVENANCE.md) for what is

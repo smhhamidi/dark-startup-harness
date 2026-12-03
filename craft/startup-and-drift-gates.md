@@ -19,9 +19,9 @@ Source: distilled 2026-11-03 from the origin deployment's own machinery (a git p
     node scripts/check-sync.mjs --rules "<project rules dir>" --craft "<project craft dir>" \
       --entry "<project entry instruction file>" --pack . 2>&1 | tail -5
 
-`--entry` is required whenever `--pack` is given — without it the check
-reads the pack's own README and passes vacuously (the pre-commit example
-below carries the same warning).
+`--rules`, `--craft` and `--entry` are all required whenever `--pack` is
+given — an omitted flag makes the check read the pack's own copies and pass
+vacuously (the pre-commit example below carries the same warning).
 
 Best-effort always: an offline box prints one line and exits 0 — the starter must never block a session. The `2>&1` matters: the check's failure lines print to stderr, and the failure path is the path this gate exists for.
 
@@ -38,9 +38,11 @@ Best-effort always: an offline box prints one line and exits 0 — the starter m
 
     #!/bin/sh
     # pre-commit (via .git/hooks or core.hooksPath) — refuse committing drifted pack copies
-    # --entry names the project's OWN entry instruction file (the one carrying the routing
-    # table) — without it the check looks for ./README.md and a differently-named entry
-    # file reads as a configuration problem, refusing every commit for the wrong reason.
+    # --rules/--craft/--entry name the project's OWN copies and entry instruction file
+    # (the one carrying the routing table) — all three are required with --pack: an
+    # omitted one makes the check read the pack's own files and pass vacuously, and a
+    # differently-named entry file reads as a configuration problem, refusing every
+    # commit for the wrong reason.
     out="$(node "<pack-clone-dir>/scripts/check-sync.mjs" \
       --rules "<project rules dir>" --craft "<project craft dir>" \
       --entry "<project entry instruction file>" \
