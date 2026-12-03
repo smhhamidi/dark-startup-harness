@@ -25,10 +25,20 @@
  *   9. provenance header    → a craft copy stamped with a small HTML-comment
  *                              header ahead of the pack's bytes is tolerated,
  *                              not drift
+ *  10. scrub control         → the scrub gate passes the clean pack when a
+ *                              marker list is present
+ *  11. scrub plants          → a planted marker FAILS the gate in a text file,
+ *                              in a NUL-containing binary, in a BOM-less
+ *                              UTF-16 file, and in .gitignore — nothing is
+ *                              skipped
+ *  12. scrub fail-closed     → no marker list never passes by default
  *
  * Exits 0 only when every step behaved; prints one PASS line per step and a
  * summary. Pure Node builtins — no install, nothing left behind (the
- * throwaway project is a temp dir, removed on exit).
+ * throwaway project is a temp dir, removed on exit; the scrub plants live
+ * inside the pack root for one run each and are removed in the same
+ * finally, and a pre-existing marker list or .gitignore is restored
+ * byte-for-byte).
  *
  * Usage, from the pack root (after receiving or cloning the pack):
  *   node scripts/adoption-test.mjs
@@ -50,11 +60,12 @@ import { fileURLToPath } from "node:url";
 
 const PACK_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const CHECK_SYNC = path.join(PACK_ROOT, "scripts", "check-sync.mjs");
+const CHECK_SCRUB = path.join(PACK_ROOT, "scripts", "check-scrub.mjs");
 
-/** Run check-sync with args; never throws — returns {code, out}. */
-function runCheckSync(args, opts = {}) {
+/** Run a pack script with args; never throws — returns {code, out}. */
+function runScript(script, args, opts = {}) {
   try {
-    const out = execFileSync(process.execPath, [CHECK_SYNC, ...args], {
+    const out = execFileSync(process.execPath, [script, ...args], {
       encoding: "utf8",
       cwd: opts.cwd ?? PACK_ROOT,
       stdio: ["ignore", "pipe", "pipe"],
@@ -64,6 +75,8 @@ function runCheckSync(args, opts = {}) {
     return { code: e.status ?? 1, out: `${e.stdout ?? ""}${e.stderr ?? ""}` };
   }
 }
+const runCheckSync = (args, opts) => runScript(CHECK_SYNC, args, opts);
+const runCheckScrub = (args) => runScript(CHECK_SCRUB, args ?? []);
 
 const results = [];
 /** The line that carries the failure — never a stdout note printed ahead of it. */
@@ -201,12 +214,75 @@ try {
     step("manifest present: the pack ships a MANIFEST.json", false, "missing — rebuild the pack");
   }
 
+  // 10-12. the scrub gate behaves on the receiving side, not only on the
+  // publisher's: with a probe marker list it passes the clean pack, fails on
+  // a planted marker in a text file / a NUL-containing binary / a BOM-less
+  // UTF-16 file / .gitignore, and fails closed with no list at all. Plants
+  // sit inside the pack root for one run each (the gate walks only its own
+  // root); a publisher's pre-existing marker list and the real .gitignore
+  // are held in memory and restored in the finally, byte-for-byte.
+  const markersPath = path.join(PACK_ROOT, "scripts", "scrub-markers.txt");
+  const probeMarker = `ADOPTION-PROBE-MARKER-${process.pid}`;
+  const priorMarkers = existsSync(markersPath) ? readFileSync(markersPath, "utf8") : null;
+  const gitignorePath = path.join(PACK_ROOT, ".gitignore");
+  const priorGitignore = readFileSync(gitignorePath, "utf8");
+  const plantText = path.join(PACK_ROOT, "craft", ".adoption-scrub-plant.txt");
+  const plantBin = path.join(PACK_ROOT, "craft", ".adoption-scrub-plant.bin");
+  const plantU16 = path.join(PACK_ROOT, "craft", ".adoption-scrub-plant.u16");
+  try {
+    writeFileSync(markersPath, `${priorMarkers ?? ""}${probeMarker}\n`);
+
+    let s = runCheckScrub();
+    step(
+      "scrub control: the clean pack passes with a marker list present",
+      s.code === 0 && /scrub gate: PASS/.test(s.out),
+      s.code === 0 ? "" : failLine(s.out),
+    );
+
+    writeFileSync(plantText, `prose ${probeMarker} prose\n`);
+    writeFileSync(plantBin, Buffer.concat([Buffer.from(`prefix ${probeMarker} `), Buffer.from([0]), Buffer.from("suffix\n")]));
+    writeFileSync(plantU16, Buffer.from(`${probeMarker.split("").join("\0")}\0`, "utf8"));
+    s = runCheckScrub();
+    step(
+      "scrub plants: a marker fails the gate in plain text, in a NUL-containing binary, and in BOM-less UTF-16",
+      s.code === 1 && s.out.includes(".adoption-scrub-plant.txt") && s.out.includes(".adoption-scrub-plant.bin") && s.out.includes(".adoption-scrub-plant.u16"),
+      s.code === 1 ? "" : failLine(s.out),
+    );
+    rmSync(plantText, { force: true });
+    rmSync(plantBin, { force: true });
+    rmSync(plantU16, { force: true });
+
+    writeFileSync(gitignorePath, `${priorGitignore}${probeMarker}\n`);
+    s = runCheckScrub();
+    step(
+      "scrub ignore-list plant: a marker in .gitignore fails the gate",
+      s.code === 1 && /scrub gate FAILED: \.gitignore:/.test(s.out),
+      s.code === 1 ? "" : failLine(s.out),
+    );
+    writeFileSync(gitignorePath, priorGitignore);
+
+    rmSync(markersPath, { force: true });
+    s = runCheckScrub();
+    step(
+      "scrub fail-closed: with no marker list the gate never passes by default",
+      s.code === 1 && /never passes by default/.test(s.out),
+      s.code === 1 ? "" : failLine(s.out),
+    );
+  } finally {
+    writeFileSync(gitignorePath, priorGitignore);
+    if (priorMarkers === null) rmSync(markersPath, { force: true });
+    else writeFileSync(markersPath, priorMarkers);
+    rmSync(plantText, { force: true });
+    rmSync(plantBin, { force: true });
+    rmSync(plantU16, { force: true });
+  }
+
   const passed = results.filter(Boolean).length;
   if (results.some((ok) => !ok)) {
     console.error(`adoption test: ${passed}/${results.length} steps behaved — see the FAIL lines above`);
     process.exitCode = 1; // never process.exit inside the try — the finally owns the temp dir
   } else {
-    console.log(`adoption test: PASS — ${passed}/${results.length} steps behaved (install, drift detection, override, fail-closed, entry required with --pack, pack integrity, gate-fires proof, renamed adoption, provenance header)`);
+    console.log(`adoption test: PASS — ${passed}/${results.length} steps behaved (install, drift detection, override, fail-closed, entry required with --pack, pack integrity, gate-fires proof, renamed adoption, provenance header, scrub control, scrub plants, scrub fail-closed)`);
   }
 } finally {
   rmSync(tmp, { recursive: true, force: true });

@@ -65,7 +65,8 @@ and do what it says." It performs the whole first-session setup pass in one go.
 4. Test-drive the install once: `node scripts/adoption-test.mjs` from the
    pack root rehearses the whole adoption in a throwaway project — it proves
    the checks actually fire there (a planted drift fails, a recorded override
-   passes, missing configuration fails closed) and that the received pack
+   passes, missing configuration fails closed, planted scrub markers fail in
+   text, binary, UTF-16 and the ignore-list) and that the received pack
    matches its manifest. Files copied is not files working; this is the
    difference, proven in one command.
 

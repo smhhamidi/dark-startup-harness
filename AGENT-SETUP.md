@@ -96,7 +96,10 @@ needed again — the setup is a bootstrap, not a habit.
    (`node scripts/adoption-test.mjs`) once: it rehearses the whole install in
    a throwaway project and proves each check behaves — a clean install
    passes, a planted drift fails, a recorded override passes, missing
-   configuration fails closed, and the received pack matches its manifest.
+   configuration fails closed, the received pack matches its manifest, and
+   the scrub gate fires on planted markers (plain text, a NUL-containing
+   binary, BOM-less UTF-16, the ignore-list) and fails closed without a
+   marker list.
    Then run the shipped sync check from the pack clone
    (`node scripts/check-sync.mjs`; `--entry` is required whenever `--pack`
    is given — pass `--rules`/`--craft` for a non-default layout, and run

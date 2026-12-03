@@ -71,8 +71,11 @@ craft citation, an oversized "provenance header" that is really drift, a
 missing `--entry` in adopter mode, a sync-map pairing drift and a manifest
 fingerprint mismatch), and
 `scripts/adoption-test.mjs` — a fixture install of the whole pack into a
-throwaway project, the pack's own **fixture-tested** proof that the checks
-behave on the receiving side, not just on the publisher's. `MANIFEST.json`
+throwaway project, the pack's own **fixture-tested** proof that all three
+shipped checks behave on the receiving side, not just on the publisher's —
+the scrub gate included (planted markers in plain text, a NUL-containing
+binary, BOM-less UTF-16 and the ignore-list all fail it, and with no marker
+list it fails closed). `MANIFEST.json`
 fingerprints every shipped file; `node scripts/check-sync.mjs` verifying the
 manifest is the received pack's completeness check — nothing missing,
 nothing swapped after packing. An installation report states **enforcement
